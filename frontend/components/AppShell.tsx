@@ -10,33 +10,34 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import BusinessIcon from "@mui/icons-material/Business";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import InsightsIcon from "@mui/icons-material/Insights";
+import IntegrationIcon from "@mui/icons-material/IntegrationInstructions";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MenuIcon from "@mui/icons-material/Menu";
-import RadarIcon from "@mui/icons-material/Radar";
 import StyleIcon from "@mui/icons-material/Style";
 import { motion } from "framer-motion";
-import { FloatingOrbs, PageTransition } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
+import { PugmarkLogo } from "@/components/ui";
 import { getCurrentUser, logoutUser } from "@/services/auth";
 import type { AuthUser } from "@/types";
 
-// MUI glassmorphic app shell: dark glass sidebar on desktop, glass top
-// bar + pill nav on mobile. The workspace name and user come from the
-// real /api/auth/me response — nothing here is hard-coded.
+// Pugmark app shell: white sidebar on desktop, white top bar on mobile.
+// The workspace name and user come from the real /api/auth/me response.
+// Nothing here is hard-coded.
 
-const DRAWER_WIDTH = 264;
+const DRAWER_WIDTH = 248;
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
   { href: "/competitors", label: "Competitors", icon: BusinessIcon },
   { href: "/intelligence", label: "Intelligence", icon: InsightsIcon },
   { href: "/battlecards", label: "Battlecards", icon: StyleIcon },
+  { href: "/integrations", label: "Integrations", icon: IntegrationIcon },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -44,37 +45,6 @@ function isActive(pathname: string, href: string) {
 }
 
 const MotionLink = motion(Link);
-
-function Logo() {
-  return (
-    <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-      <Box
-        sx={{
-          display: "flex",
-          height: 36,
-          width: 36,
-          flexShrink: 0,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 2,
-          background: "linear-gradient(135deg, #5e6ad2 0%, #7c3aed 100%)",
-          color: "#fff",
-          boxShadow: "0 4px 14px rgba(94, 106, 210, 0.45)",
-        }}
-      >
-        <RadarIcon sx={{ fontSize: 20 }} />
-      </Box>
-      <Box sx={{ lineHeight: 1.2 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "#fff", fontSize: "0.88rem", whiteSpace: "nowrap" }}>
-          Competitor Intelligence
-        </Typography>
-        <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.6)" }}>
-          Scraper &amp; Battlecard Agent
-        </Typography>
-      </Box>
-    </Link>
-  );
-}
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -89,7 +59,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         if (!cancelled) setUser(u);
       })
       .catch(() => {
-        // Pages themselves redirect on 401; the shell just shows a
+        // Pages themselves redirect on 401. The shell just shows a
         // minimal state until then.
       });
     return () => {
@@ -104,12 +74,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const drawerContent = (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", backgroundColor: "#ffffff" }}>
       <Box sx={{ px: 2.5, pb: 2, pt: 2.5 }}>
-        <Logo />
+        <Link href="/dashboard" style={{ textDecoration: "none", color: "inherit" }}>
+          <PugmarkLogo />
+        </Link>
       </Box>
       <List sx={{ flex: 1, px: 1.5, py: 1 }}>
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {NAV.map(({ href, label }) => {
           const active = isActive(pathname, href);
           return (
             <ListItemButton
@@ -118,59 +90,64 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               href={href}
               selected={active}
               onClick={() => setMobileOpen(false)}
-              whileHover={{ x: 3 }}
-              whileTap={{ scale: 0.98 }}
+              whileTap={{ scale: 0.99 }}
               sx={{
                 position: "relative",
-                borderRadius: 2,
+                borderRadius: "8px",
                 mb: 0.5,
-                color: active ? "#fff" : "rgba(255,255,255,0.72)",
+                px: 1.75,
+                py: 1,
+                color: active ? "#4338ca" : "#374151",
                 backgroundColor: "transparent",
-                "&:hover": { backgroundColor: "rgba(255,255,255,0.08)" },
+                "&:hover": { backgroundColor: "#f3f4f6" },
                 "&.Mui-selected": { backgroundColor: "transparent" },
-                "&.Mui-selected:hover": { backgroundColor: "rgba(255,255,255,0.16)" },
+                "&.Mui-selected:hover": { backgroundColor: "#e0e7ff" },
               }}
             >
               {active ? (
                 <motion.span
-                  layoutId="nav-active-pill"
-                  transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  layoutId="nav-active-item"
+                  transition={{ type: "spring", stiffness: 500, damping: 40 }}
                   style={{
                     position: "absolute",
                     inset: 0,
                     borderRadius: 8,
-                    background: "rgba(255,255,255,0.12)",
-                    borderLeft: "3px solid #818cf8",
+                    background: "#eef2ff",
                   }}
                 />
               ) : null}
-              <ListItemIcon sx={{ position: "relative", zIndex: 1, color: active ? "#a5b4fc" : "rgba(255,255,255,0.6)", minWidth: 36 }}>
-                <Icon />
-              </ListItemIcon>
-              <ListItemText primary={label} sx={{ position: "relative", zIndex: 1 }} primaryTypographyProps={{ fontSize: "0.9rem", fontWeight: active ? 600 : 500 }} />
+              <ListItemText
+                primary={label}
+                sx={{ position: "relative", zIndex: 1 }}
+                primaryTypographyProps={{ fontSize: "0.92rem", fontWeight: active ? 700 : 500 }}
+              />
             </ListItemButton>
           );
         })}
       </List>
-      <Box sx={{ borderTop: "1px solid rgba(255,255,255,0.10)", p: 2 }}>
+      <Box sx={{ borderTop: "1px solid #e5e7eb", p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Avatar sx={{ width: 36, height: 36, background: "linear-gradient(135deg, #5e6ad2, #7c3aed)", fontSize: "0.9rem", fontWeight: 700 }}>
+          <Avatar sx={{ width: 36, height: 36, fontSize: "0.9rem" }}>
             {user ? user.name.slice(0, 1).toUpperCase() : "?"}
           </Avatar>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: "#fff" }} noWrap>
+            <Typography variant="body2" sx={{ fontWeight: 600, display: "block" }} noWrap>
               {user ? user.name : "Loading…"}
             </Typography>
-            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.6)" }} noWrap>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }} noWrap>
               {user ? `${user.organization.name} · ${user.role}` : "Your workspace"}
             </Typography>
           </Box>
-          <IconButton onClick={handleSignOut} aria-label="Sign out" sx={{ color: "rgba(255,255,255,0.6)", "&:hover": { color: "#fff", background: "rgba(255,255,255,0.08)" } }}>
+          <IconButton
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            sx={{ color: "text.secondary", "&:hover": { color: "text.primary", backgroundColor: "#f3f4f6" } }}
+          >
             <LogoutIcon fontSize="small" />
           </IconButton>
         </Box>
         {user ? (
-          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "rgba(255,255,255,0.45)" }} noWrap>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }} noWrap>
             {user.email}
           </Typography>
         ) : null}
@@ -179,17 +156,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <Box sx={{ position: "relative", display: "flex", minHeight: "100vh", overflow: "hidden" }}>
-      <FloatingOrbs subtle />
+    <Box sx={{ display: "flex", minHeight: "100vh", backgroundColor: "#f7f8fa" }}>
       {/* Mobile top bar */}
       <AppBar
         position="fixed"
+        elevation={0}
         sx={{
           display: { lg: "none" },
-          background: "rgba(255, 255, 255, 0.65)",
-          backdropFilter: "blur(18px) saturate(160%)",
+          backgroundColor: "#ffffff",
           color: "text.primary",
-          boxShadow: "0 4px 20px rgba(31, 38, 135, 0.08)",
+          borderBottom: "1px solid #e5e7eb",
+          "@media print": { display: "none" },
         }}
       >
         <Toolbar sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
@@ -197,14 +174,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <IconButton edge="start" onClick={() => setMobileOpen(true)} aria-label="Open menu">
               <MenuIcon />
             </IconButton>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Box sx={{ display: "flex", height: 32, width: 32, alignItems: "center", justifyContent: "center", borderRadius: 1.5, background: "linear-gradient(135deg, #5e6ad2, #7c3aed)", color: "#fff" }}>
-                <RadarIcon sx={{ fontSize: 18 }} />
-              </Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: "0.88rem", whiteSpace: "nowrap" }}>
-                Competitor Intelligence
-              </Typography>
-            </Box>
+            <Link href="/dashboard" style={{ textDecoration: "none", color: "inherit" }}>
+              <PugmarkLogo compact />
+            </Link>
           </Box>
           <IconButton onClick={handleSignOut} aria-label="Sign out">
             <LogoutIcon />
@@ -218,20 +190,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 component={MotionLink}
                 href={href}
-                whileTap={{ scale: 0.95 }}
+                whileTap={{ scale: 0.97 }}
                 sx={{
                   display: "inline-flex",
                   flexShrink: 0,
                   alignItems: "center",
                   gap: 0.75,
-                  borderRadius: 999,
-                  px: 1.75,
+                  borderRadius: "8px",
+                  border: "1px solid",
+                  borderColor: active ? "#4f46e5" : "#e5e7eb",
+                  px: 1.5,
                   py: 0.75,
                   fontSize: "0.85rem",
                   fontWeight: 600,
-                  color: active ? "#fff" : "text.secondary",
-                  background: active ? "linear-gradient(135deg, #5e6ad2, #4f46e5)" : "rgba(255,255,255,0.6)",
-                  boxShadow: active ? "0 4px 14px rgba(94, 106, 210, 0.35)" : "none",
+                  color: active ? "#ffffff" : "#374151",
+                  backgroundColor: active ? "#4f46e5" : "#ffffff",
                   textDecoration: "none",
                 }}
               >
@@ -243,8 +216,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Box>
       </AppBar>
 
-      {/* Desktop sidebar + mobile drawer — dark glass. */}
-      <Box component="nav" sx={{ width: { lg: DRAWER_WIDTH }, flexShrink: { lg: 0 } }}>
+      {/* Desktop sidebar and mobile drawer, both white. */}
+      <Box component="nav" sx={{ width: { lg: DRAWER_WIDTH }, flexShrink: { lg: 0 }, "@media print": { display: "none" } }}>
         <Drawer
           variant="temporary"
           open={mobileOpen}
@@ -261,7 +234,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           variant="permanent"
           sx={{
             display: { xs: "none", lg: "block" },
-            "& .MuiDrawer-paper": { boxSizing: "border-box", width: DRAWER_WIDTH, border: "none" },
+            "& .MuiDrawer-paper": { boxSizing: "border-box", width: DRAWER_WIDTH },
           }}
           open
         >
@@ -273,15 +246,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Box
         component="main"
         sx={{
-          position: "relative",
-          zIndex: 1,
           flexGrow: 1,
+          minWidth: 0,
           width: { lg: `calc(100% - ${DRAWER_WIDTH}px)` },
           px: { xs: 2, sm: 3, lg: 4 },
           py: { xs: 2, lg: 4 },
           pt: { xs: 17, lg: 4 },
           maxWidth: 1152,
           mx: "auto",
+          "@media print": { maxWidth: "none", px: 0, py: 0 },
         }}
       >
         <PageTransition>{children}</PageTransition>

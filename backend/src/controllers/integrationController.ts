@@ -42,6 +42,7 @@ import {
 } from "../integrations/notionBlocks";
 import {
   buildSalesforceAuthorizeUrl,
+  createSalesforcePkce,
   exchangeSalesforceCode,
   refreshSalesforceToken,
   createSalesforceTask,
@@ -108,16 +109,37 @@ export async function listIntegrations(req: AuthRequest, res: Response): Promise
   }
 }
 
-function signState(req: AuthRequest, provider: IntegrationProvider): string {
+function signState(
+  req: AuthRequest,
+  provider: IntegrationProvider,
+  pkceVerifierEncrypted?: string
+): string {
   return jwt.sign(
-    { orgId: req.user!.organizationId, userId: req.user!.id, provider },
+    {
+      orgId: req.user!.organizationId,
+      userId: req.user!.id,
+      provider,
+      // Salesforce PKCE verifier, encrypted — never plain text in the
+      // browser-visible state. Decrypted only in the callback.
+      ...(pkceVerifierEncrypted ? { pkce: pkceVerifierEncrypted } : {}),
+    },
     env.jwtSecret,
     { expiresIn: "10m" }
   );
 }
 
-function verifyState(state: string): { orgId: string; userId: string; provider: string } {
-  return jwt.verify(state, env.jwtSecret) as { orgId: string; userId: string; provider: string };
+function verifyState(state: string): {
+  orgId: string;
+  userId: string;
+  provider: string;
+  pkce?: string;
+} {
+  return jwt.verify(state, env.jwtSecret) as {
+    orgId: string;
+    userId: string;
+    provider: string;
+    pkce?: string;
+  };
 }
 
 // GET /api/integrations/:provider/authorize — send the browser to the
@@ -147,9 +169,14 @@ export async function authorizeIntegration(req: AuthRequest, res: Response): Pro
       });
       return;
     }
-    const state = signState(req, provider);
-    const url =
-      provider === "notion" ? buildNotionAuthorizeUrl(state) : buildSalesforceAuthorizeUrl(state);
+    let url: string;
+    if (provider === "notion") {
+      url = buildNotionAuthorizeUrl(signState(req, provider));
+    } else {
+      const { codeVerifier, codeChallenge } = createSalesforcePkce();
+      const state = signState(req, provider, encryptToken(codeVerifier));
+      url = buildSalesforceAuthorizeUrl(state, codeChallenge);
+    }
     res.redirect(url);
   } catch (err) {
     console.error("Authorize integration failed:", err);
@@ -174,7 +201,7 @@ export async function oauthCallback(req: AuthRequest, res: Response): Promise<vo
       res.redirect(`${frontend}?error=${provider}-denied`);
       return;
     }
-    let decoded: { orgId: string; userId: string; provider: string };
+    let decoded: { orgId: string; userId: string; provider: string; pkce?: string };
     try {
       decoded = verifyState(state);
     } catch {
@@ -209,7 +236,8 @@ export async function oauthCallback(req: AuthRequest, res: Response): Promise<vo
         { upsert: true, new: true }
       );
     } else {
-      const token = await exchangeSalesforceCode(code);
+      const codeVerifier = decoded.pkce ? decryptToken(decoded.pkce) : undefined;
+      const token = await exchangeSalesforceCode(code, codeVerifier);
       await Integration.findOneAndUpdate(
         { organizationId: orgId, provider },
         {

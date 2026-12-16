@@ -1,5 +1,5 @@
 // Phase 10: a thin Salesforce client — plain fetch, no SDK (same
-// approach as the Phase 6 OpenAI client and the Notion client). The
+// approach as the Phase 6 AI client and the Notion client). The
 // login host is overridable via SALESFORCE_LOGIN_URL so tests can point
 // it at a local mock server; in production it is login.salesforce.com
 // (or test.salesforce.com for a sandbox).
@@ -13,6 +13,8 @@
 //
 // The instance URL comes back in the token response — it is stored on
 // the Integration, never hard-coded.
+
+import crypto from "crypto";
 
 const API_VERSION = "v59.0";
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -42,7 +44,18 @@ export function getSalesforceRedirectUri(): string {
   );
 }
 
-export function buildSalesforceAuthorizeUrl(state: string): string {
+// PKCE (RFC 7636, S256): Salesforce now requires it for new External
+// Client Apps, so the authorize request carries a hashed challenge and
+// the token exchange proves possession with the matching verifier. The
+// verifier itself never goes to the browser in plain text — the
+// controller stores it encrypted inside the signed `state` JWT.
+export function createSalesforcePkce(): { codeVerifier: string; codeChallenge: string } {
+  const codeVerifier = crypto.randomBytes(32).toString("base64url");
+  const codeChallenge = crypto.createHash("sha256").update(codeVerifier).digest("base64url");
+  return { codeVerifier, codeChallenge };
+}
+
+export function buildSalesforceAuthorizeUrl(state: string, codeChallenge?: string): string {
   const url = new URL(`${getSalesforceLoginUrl()}/services/oauth2/authorize`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", process.env.SALESFORCE_CLIENT_ID!.trim());
@@ -51,6 +64,10 @@ export function buildSalesforceAuthorizeUrl(state: string): string {
   // re-signing in every time the access token expires.
   url.searchParams.set("scope", "api refresh_token");
   url.searchParams.set("state", state);
+  if (codeChallenge) {
+    url.searchParams.set("code_challenge", codeChallenge);
+    url.searchParams.set("code_challenge_method", "S256");
+  }
   return url.toString();
 }
 
@@ -95,6 +112,7 @@ async function postToken(
 
 export async function exchangeSalesforceCode(
   code: string,
+  codeVerifier?: string,
   fetchFn: typeof fetch = fetch
 ): Promise<SalesforceTokenResult> {
   if (!salesforceConfigured()) {
@@ -110,6 +128,7 @@ export async function exchangeSalesforceCode(
       client_id: process.env.SALESFORCE_CLIENT_ID!.trim(),
       client_secret: process.env.SALESFORCE_CLIENT_SECRET!.trim(),
       redirect_uri: getSalesforceRedirectUri(),
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
     },
     fetchFn
   );

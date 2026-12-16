@@ -21,7 +21,7 @@ import { motion } from "framer-motion";
 import { fadeUp, staggerParent } from "@/components/motion";
 import type { BattlecardListItem, Competitor } from "@/types";
 
-// Phase 7: the battlecards list — every competitor with its battlecard
+// Phase 7: the battlecards list. Every competitor with its battlecard
 // status. Generated ones link to their battlecard; the rest get a
 // Generate button (which needs at least one scan first).
 export default function BattlecardsPage() {
@@ -67,7 +67,7 @@ export default function BattlecardsPage() {
     <Box>
       <PageHeader
         title="Battlecards"
-        description="One battlecard per competitor, built from your real scans and AI analyses — pricing, features, recent changes, complaints, and talking points for sales calls."
+        description="One battlecard per competitor, built from your scans and AI analyses."
       />
 
       {loadError && (
@@ -82,7 +82,7 @@ export default function BattlecardsPage() {
           <EmptyState
             icon={<StyleIcon />}
             title="No competitors yet"
-            description="Add a competitor and scan it first — a battlecard needs real snapshot data."
+            description="Add a competitor and scan it first. A battlecard needs real snapshot data."
             action={
               <Button variant="contained" component={Link} href="/competitors/new" startIcon={<AddIcon />}>
                 Add a competitor
@@ -95,11 +95,11 @@ export default function BattlecardsPage() {
           {competitors.map((c) => {
             const card = cards.get(c.id);
             return (
-              <Grid key={c.id} size={{ xs: 12, lg: 6 }} component={motion.div} variants={fadeUp} whileHover={{ y: -4 }}>
+              <Grid key={c.id} size={{ xs: 12, lg: 6 }} component={motion.div} variants={fadeUp} whileHover={{ y: -2 }}>
                 <Card sx={{ height: "100%" }}>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, p: 2.5 }}>
                     <Box sx={{ display: "flex", minWidth: 0, alignItems: "flex-start", gap: 1.5 }}>
-                      <Avatar sx={{ background: "linear-gradient(135deg, #5e6ad2, #7c3aed)", fontWeight: 700 }}>
+                      <Avatar>
                         {c.companyName.slice(0, 1).toUpperCase()}
                       </Avatar>
                       <Box sx={{ minWidth: 0 }}>
@@ -108,29 +108,29 @@ export default function BattlecardsPage() {
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                           {card
-                            ? `Version ${card.version} · Last updated ${new Date(card.updatedAt).toLocaleString()}`
+                            ? `Version ${card.version} · Updated ${new Date(card.updatedAt).toLocaleDateString()}`
                             : "No battlecard yet"}
                         </Typography>
-                        <Box sx={{ mt: 0.75 }}>
-                          {card ? <Badge tone="green">Generated</Badge> : <Badge tone="neutral">Not generated</Badge>}
-                        </Box>
                       </Box>
                     </Box>
-                    {card ? (
-                      <Button variant="outlined" component={Link} href={`/battlecards/${c.id}`} sx={{ flexShrink: 0 }}>
-                        View
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="contained"
+                    <Box sx={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 1.5 }}>
+                      {card ? <Badge tone="green">Generated</Badge> : <Badge tone="neutral">Not generated</Badge>}
+                      {card ? (
+                        <Button variant="outlined" component={Link} href={`/battlecards/${c.id}`}>
+                          View
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="contained"
                         onClick={() => handleGenerate(c.id)}
                         disabled={generatingId === c.id}
                         startIcon={generatingId === c.id ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
                         sx={{ flexShrink: 0 }}
                       >
-                        {generatingId === c.id ? "Generating…" : "Generate"}
-                      </Button>
-                    )}
+                          {generatingId === c.id ? "Generating…" : "Generate"}
+                        </Button>
+                      )}
+                    </Box>
                   </Box>
                 </Card>
               </Grid>

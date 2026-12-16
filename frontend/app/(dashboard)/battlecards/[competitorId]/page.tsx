@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -17,6 +18,12 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { getCompetitor } from "@/services/competitors";
+import {
+  listIntegrations,
+  pushBattlecardToNotion,
+  pushBattlecardToSalesforce,
+} from "@/services/integrations";
+import type { IntegrationInfo } from "@/types";
 import {
   generateBattlecard,
   getBattlecard,
@@ -36,7 +43,7 @@ import type {
   Competitor,
 } from "@/types";
 
-// Phase 7: one battlecard — view, generate, regenerate, edit the AI
+// Phase 7: one battlecard. View, generate, regenerate, edit the AI
 // sections, read previous versions, and print / save as PDF (the browser's
 // print dialog). Pricing, features, recent changes, complaints, and
 // sources are verified data and are never editable here; they change only
@@ -56,10 +63,51 @@ export default function BattlecardDetailPage() {
   const [actionMessage, setActionMessage] = useState("");
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState<BattlecardEdit>({});
+  const [integrations, setIntegrations] = useState<IntegrationInfo[]>([]);
+  const [parentPageId, setParentPageId] = useState("");
+  const [pushWorking, setPushWorking] = useState<"notion" | "salesforce" | null>(null);
+  const [pushResultUrl, setPushResultUrl] = useState("");
+
   const loadVersions = useCallback(async () => {
     setVersions(await listBattlecardVersions(id));
   }, [id]);
 
+  const loadIntegrations = useCallback(async () => {
+    try {
+      const list = await listIntegrations();
+      setIntegrations(list);
+      const notion = list.find((i) => i.provider === "notion");
+      if (notion?.notionParentPageId) setParentPageId(notion.notionParentPageId);
+    } catch {
+      // Push buttons stay hidden if integrations cannot be listed.
+    }
+  }, []);
+
+  async function handlePush(provider: "notion" | "salesforce") {
+    setPushWorking(provider);
+    setActionError("");
+    setActionMessage("");
+    setPushResultUrl("");
+    try {
+      const result =
+        provider === "notion"
+          ? await pushBattlecardToNotion(id, parentPageId.trim() || undefined)
+          : await pushBattlecardToSalesforce(id);
+      setIntegrations((current) =>
+        current.map((i) =>
+          i.provider === "notion" ? { ...i, notionParentPageId: parentPageId.trim() || i.notionParentPageId } : i
+        )
+      );
+      setActionMessage(
+        `Pushed to ${provider === "notion" ? "Notion" : "Salesforce"} as “${result.title}”.`
+      );
+      if (result.externalUrl) setPushResultUrl(result.externalUrl);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not push the battlecard");
+    } finally {
+      setPushWorking(null);
+    }
+  }
 
   useEffect(() => {
     getCompetitor(id)
@@ -84,7 +132,8 @@ export default function BattlecardDetailPage() {
         }
         setLoadError(err instanceof Error ? err.message : "Could not load battlecard");
       });
-  }, [id, router, loadVersions]);
+    loadIntegrations();
+  }, [id, router, loadVersions, loadIntegrations]);
 
   async function handleGenerate() {
     setWorking(true);
@@ -208,7 +257,11 @@ export default function BattlecardDetailPage() {
           </BackLink>
         }
         title={`Battlecard: ${competitor.companyName}`}
-        description={competitor.websiteUrl}
+        description={
+          battlecard
+            ? `${competitor.websiteUrl.replace(/^https?:\/\//, "")} · Version ${battlecard.version} · Updated ${new Date(battlecard.updatedAt).toLocaleDateString()}`
+            : competitor.websiteUrl
+        }
         actions={
           battlecard && !editing ? (
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, "@media print": { display: "none" } }}>
@@ -231,8 +284,68 @@ export default function BattlecardDetailPage() {
       )}
       {actionMessage && (
         <Alert severity="info" sx={{ mt: 2, "@media print": { display: "none" } }}>
-          {actionMessage}
+          {actionMessage}{" "}
+          {pushResultUrl ? (
+            <LinkMui href={pushResultUrl} target="_blank" rel="noreferrer" sx={{ fontWeight: 600 }}>
+              Open in Notion
+            </LinkMui>
+          ) : null}
         </Alert>
+      )}
+
+      {/* Phase 10: push this battlecard to Notion or Salesforce. */}
+      {battlecard && !editing && (
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.35, ease: "easeOut" }}>
+        <Card sx={{ mt: 3, "@media print": { display: "none" } }}>
+          <Box sx={{ p: 2.5 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              Push to your tools · Notion parent page id
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              Send this battlecard to Notion as a page, or to Salesforce as a Task on your activity
+              timeline. Connect them first on the{" "}
+              <LinkMui component={Link} href="/integrations" sx={{ fontWeight: 600 }}>
+                Integrations page
+              </LinkMui>
+              . The parent page id is only needed for the first Notion push.
+            </Typography>
+            <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 1.5 }}>
+              <TextField
+                aria-label="Notion parent page id (first push only)"
+                placeholder="Paste the page id from the Notion page URL"
+                value={parentPageId}
+                onChange={(e) => setParentPageId(e.target.value)}
+                size="small"
+                sx={{ minWidth: 220, flex: 1 }}
+              />
+              <Button
+                onClick={() => handlePush("notion")}
+                disabled={pushWorking !== null || !integrations.find((i) => i.provider === "notion")?.connected}
+                variant="outlined"
+                title={
+                  integrations.find((i) => i.provider === "notion")?.connected
+                    ? "Create this battlecard as a Notion page"
+                    : "Connect Notion first on the Integrations page"
+                }
+              >
+                {pushWorking === "notion" ? "Pushing…" : "Push to Notion"}
+              </Button>
+              <Button
+                onClick={() => handlePush("salesforce")}
+                disabled={pushWorking !== null || !integrations.find((i) => i.provider === "salesforce")?.connected}
+                variant="outlined"
+                title={
+                  integrations.find((i) => i.provider === "salesforce")?.connected
+                    ? "Create this battlecard as a Salesforce Task"
+                    : "Connect Salesforce first on the Integrations page"
+                }
+              >
+                {pushWorking === "salesforce" ? "Pushing…" : "Push to Salesforce"}
+              </Button>
+            </Box>
+          </Box>
+        </Card>
+        </motion.div>
       )}
 
       {notGenerated && !battlecard ? (
@@ -240,7 +353,7 @@ export default function BattlecardDetailPage() {
           <EmptyState
             icon={<AutoAwesomeIcon />}
             title={`No battlecard yet for ${competitor.companyName}`}
-            description="Generating builds it from the latest scans and AI analysis — pricing, features, recent changes, complaints, and talking points."
+            description="Generating builds it from the latest scans and AI analysis: pricing, features, recent changes, complaints, and talking points."
             action={
               <Button
                 onClick={handleGenerate}
@@ -260,7 +373,7 @@ export default function BattlecardDetailPage() {
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.6 }}>
               Only the AI-written sections can be edited here. Pricing,
               features, recent changes, complaints, and sources come from
-              scans — rescan and Regenerate to update those. One item per
+              scans. Rescan and Regenerate to update those. One item per
               line in the lists.
             </Typography>
             <Box sx={{ mt: 3, display: "flex", flexDirection: "column", gap: 2.5 }}>
@@ -307,22 +420,20 @@ export default function BattlecardDetailPage() {
           {viewingVersion && (
             <Alert severity="info" sx={{ mt: 3, "@media print": { display: "none" } }}>
               Viewing version {viewingVersion.version} from{" "}
-              {new Date(viewingVersion.createdAt).toLocaleString()} — this is
+              {new Date(viewingVersion.createdAt).toLocaleString()}. This is
               not the current version.{" "}
               <LinkMui component="button" onClick={() => setViewingVersion(null)} sx={{ fontWeight: 600, cursor: "pointer" }}>
                 Back to current
               </LinkMui>
             </Alert>
           )}
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.45, ease: "easeOut" }}>
-          <Card sx={{ mt: 3 }}>
-            <Box sx={{ p: { xs: 2.5, sm: 4 } }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.35, ease: "easeOut" }}>
+            <Box sx={{ mt: 2.5 }}>
               <BattlecardView content={shownContent} />
             </Box>
-          </Card>
           </motion.div>
           {!viewingVersion && versions.length > 1 && (
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: "easeOut" }}>
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.35, ease: "easeOut" }}>
             <Card sx={{ mt: 3, "@media print": { display: "none" } }}>
               <Box sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -333,10 +444,10 @@ export default function BattlecardDetailPage() {
                     <Box
                       key={v.version}
                       component="li"
-                      sx={{ py: 1, borderBottom: "1px solid rgba(17,24,39,0.06)", "&:last-child": { borderBottom: "none", pb: 0 }, "&:first-of-type": { pt: 0 } }}
+                      sx={{ py: 1, borderBottom: "1px solid #eef0f3", "&:last-child": { borderBottom: "none", pb: 0 }, "&:first-of-type": { pt: 0 } }}
                     >
                       <LinkMui component="button" onClick={() => handleViewVersion(v.version)} sx={{ fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
-                        Version {v.version} — {new Date(v.createdAt).toLocaleString()}
+                        Version {v.version}: {new Date(v.createdAt).toLocaleString()}
                         {battlecard && v.version === battlecard.version ? " (current)" : ""}
                       </LinkMui>
                     </Box>

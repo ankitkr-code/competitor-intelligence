@@ -18,7 +18,7 @@ import {
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import type { IntegrationInfo, IntegrationProvider } from "@/types";
 
-// Phase 10: the Integrations page — connect Notion and Salesforce with
+// Phase 10: the Integrations page. Connect Notion and Salesforce with
 // OAuth, see what is connected, and disconnect. The actual sign-in
 // happens on the provider's own page (the Connect button is a plain link
 // to the backend authorize URL); the backend callback stores the tokens
@@ -32,16 +32,16 @@ const PROVIDER_META: Record<
   notion: {
     name: "Notion",
     blurb:
-      "Push a battlecard as a Notion page, or a detected change as a short page, under a page you choose. Your team reads it in Notion — no extra login.",
+      "Push a battlecard as a Notion page, or a detected change as a short page, under a page you choose. Your team reads it in Notion with no extra login.",
     setup:
-      "Create a public integration at notion.so/my-integrations, then add NOTION_CLIENT_ID, NOTION_CLIENT_SECRET and NOTION_REDIRECT_URI to backend/.env and restart the backend. After connecting, share the parent page with the integration in Notion (page … → Add connections).",
+      "Create an OAuth connection in Notion under Developer tools, then add NOTION_CLIENT_ID, NOTION_CLIENT_SECRET and NOTION_REDIRECT_URI to backend/.env and restart the backend. After connecting, share the parent page with the connection in Notion (page menu, then Add connections).",
   },
   salesforce: {
     name: "Salesforce",
     blurb:
-      "Push a battlecard or a detected change as a Task on the rep's own activity timeline, so the warning shows up while they are working a deal — no Account needed.",
+      "Push a battlecard or a detected change as a Task on the rep activity timeline, so the warning shows up while they work a deal. No Account needed.",
     setup:
-      "Create a Connected App in Salesforce (Setup → App Manager) with the api + refresh_token scopes, then add SALESFORCE_CLIENT_ID, SALESFORCE_CLIENT_SECRET and SALESFORCE_REDIRECT_URI to backend/.env and restart the backend. A free Developer Edition org works for testing.",
+      "Create an External Client App in Salesforce (Setup, then External Client App Manager) with the api and refresh_token scopes, then add SALESFORCE_CLIENT_ID, SALESFORCE_CLIENT_SECRET and SALESFORCE_REDIRECT_URI to backend/.env and restart the backend. A free Developer Edition org works for testing.",
   },
 };
 
@@ -49,17 +49,17 @@ function errorText(code: string | null): string {
   switch (code) {
     case "notion-denied":
     case "salesforce-denied":
-      return "The connection was cancelled on the provider's sign-in page — nothing was connected.";
+      return "The connection was cancelled on the provider sign-in page. Nothing was connected.";
     case "notion-failed":
-      return "Notion refused the connection — check the integration's client id/secret and that its redirect URI matches NOTION_REDIRECT_URI.";
+      return "Notion refused the connection. Check the connection client id and secret, and that its redirect URI matches NOTION_REDIRECT_URI.";
     case "salesforce-failed":
-      return "Salesforce refused the connection — check the Connected App's client id/secret and that the callback URL is allow-listed there.";
+      return "Salesforce refused the connection. Check the app client id and secret, and that the callback URL is allow-listed there.";
     case "no-encryption-key":
-      return "INTEGRATION_ENCRYPTION_KEY is not set — add it to backend/.env before connecting.";
+      return "INTEGRATION_ENCRYPTION_KEY is not set. Add it to backend/.env before connecting.";
     case "bad-state":
-      return "The connection request expired — try connecting again.";
+      return "The connection request expired. Try connecting again.";
     default:
-      return "The connection failed — try again.";
+      return "The connection failed. Try again.";
   }
 }
 

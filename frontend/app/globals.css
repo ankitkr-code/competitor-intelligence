@@ -1,21 +1,12 @@
-/* Glassmorphic page background: a soft gradient mesh that the frosted
-   glass cards float on. No Tailwind — all styling is MUI (see theme.ts).
-   The mesh stays fixed while the page scrolls. */
+/* Pugmark flat style: plain light gray page background, white cards.
+   No Tailwind. All component styling is MUI (see theme.ts). */
 
 body {
   margin: 0;
   font-family: var(--font-inter), Inter, ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  background-color: #eef0fe;
-  background-image:
-    radial-gradient(ellipse 60% 50% at 8% 0%, rgba(99, 102, 241, 0.28), transparent 70%),
-    radial-gradient(ellipse 55% 45% at 95% 8%, rgba(168, 85, 247, 0.22), transparent 70%),
-    radial-gradient(ellipse 50% 55% at 90% 95%, rgba(236, 72, 153, 0.16), transparent 70%),
-    radial-gradient(ellipse 45% 40% at 5% 90%, rgba(56, 189, 248, 0.18), transparent 70%),
-    radial-gradient(ellipse 35% 30% at 50% 45%, rgba(255, 255, 255, 0.55), transparent 70%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background-color: #f7f8fa;
   min-height: 100vh;
 }
 
@@ -44,6 +35,5 @@ body {
 @media print {
   body {
     background: #ffffff;
-    background-image: none;
   }
 }

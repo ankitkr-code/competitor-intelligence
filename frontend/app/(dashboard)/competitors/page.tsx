@@ -11,8 +11,6 @@ import BusinessIcon from "@mui/icons-material/Business";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CircularProgress from "@mui/material/CircularProgress";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
 import FormControl from "@mui/material/FormControl";
 import Grid from "@mui/material/Grid2";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -95,7 +93,7 @@ export default function CompetitorsPage() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or website…"
+          placeholder="Search by name or website"
           size="small"
           fullWidth
           InputProps={{
@@ -139,7 +137,7 @@ export default function CompetitorsPage() {
             description={
               search || monitoring !== "all"
                 ? "Try a different name or filter."
-                : "Add your first competitor — for example, a company whose pricing page you want to watch."
+                : "Add your first competitor, for example a company whose pricing page you want to watch."
             }
             action={
               !search && monitoring === "all" ? (
@@ -153,12 +151,12 @@ export default function CompetitorsPage() {
       ) : (
         <Grid container spacing={2.5} sx={{ mt: 0.5 }} component={motion.div} variants={staggerParent} initial="hidden" animate="show">
           {competitors.map((c) => (
-            <Grid key={c.id} size={{ xs: 12, lg: 6 }} component={motion.div} variants={fadeUp} whileHover={{ y: -4 }}>
+            <Grid key={c.id} size={{ xs: 12, lg: 6 }} component={motion.div} variants={fadeUp} whileHover={{ y: -2 }}>
               <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
                 <Box sx={{ display: "flex", flexDirection: "column", flex: 1, p: 2.5 }}>
                   <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }}>
                     <Box sx={{ display: "flex", minWidth: 0, alignItems: "flex-start", gap: 1.5 }}>
-                      <Avatar sx={{ background: "linear-gradient(135deg, #5e6ad2, #7c3aed)", fontWeight: 700 }}>
+                      <Avatar>
                         {c.companyName.slice(0, 1).toUpperCase()}
                       </Avatar>
                       <Box sx={{ minWidth: 0 }}>
@@ -191,11 +189,11 @@ export default function CompetitorsPage() {
                     {c.careersPageUrl && " · Careers"}
                     {c.reviewSourceUrl && " · Reviews"}
                   </Typography>
-                  <Box sx={{ mt: 2, display: "flex", gap: 1, borderTop: "1px solid rgba(17,24,39,0.06)", pt: 2 }}>
+                  <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
                     <Button variant="contained" component={Link} href={`/competitors/${c.id}`} size="small" sx={{ flex: 1 }}>
                       View
                     </Button>
-                    <Button variant="outlined" component={Link} href={`/competitors/${c.id}/edit`} size="small" startIcon={<EditIcon />}>
+                    <Button variant="outlined" component={Link} href={`/competitors/${c.id}/edit`} size="small">
                       Edit
                     </Button>
                     <Button
@@ -204,7 +202,6 @@ export default function CompetitorsPage() {
                       size="small"
                       onClick={() => handleDelete(c.id, c.companyName)}
                       disabled={deletingId === c.id}
-                      startIcon={<DeleteIcon />}
                     >
                       {deletingId === c.id ? "Deleting…" : "Delete"}
                     </Button>

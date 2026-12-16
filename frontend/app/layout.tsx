@@ -10,9 +10,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Competitor Intelligence — Track competitors, win deals",
+  title: "Pugmark | Competitor Intelligence",
   description:
-    "Track competitors' pricing, changelogs, job listings, and reviews — detect what changed and keep your sales battlecards up to date.",
+    "Pugmark watches competitor pricing pages, changelogs, job listings, and reviews, detects what changed, and keeps sales battlecards up to date.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

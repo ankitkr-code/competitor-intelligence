@@ -1,19 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
 import CircularProgress from "@mui/material/CircularProgress";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid2";
-import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
-import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { CompetitorInput, MonitoringFrequency } from "@/types";
@@ -31,15 +31,31 @@ const competitorFormSchema = z.object({
 
 type CompetitorFormValues = z.infer<typeof competitorFormSchema>;
 
+// One labelled field, board style: label above the input.
+function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+  return (
+    <Typography
+      component="label"
+      htmlFor={htmlFor}
+      variant="body2"
+      sx={{ display: "block", mb: 0.75, fontWeight: 600 }}
+    >
+      {children}
+    </Typography>
+  );
+}
+
 export default function CompetitorForm({
   defaultValues,
   submitLabel,
   serverError,
+  cancelHref,
   onSubmit,
 }: {
   defaultValues?: Partial<CompetitorInput>;
   submitLabel: string;
   serverError: string;
+  cancelHref?: string;
   onSubmit: (data: CompetitorInput) => Promise<void>;
 }) {
   const {
@@ -63,7 +79,7 @@ export default function CompetitorForm({
 
   async function submit(data: CompetitorFormValues) {
     // Blank optional URLs are sent as "" on purpose: the backend normalises
-    // them to "not provided" — on create they are ignored, and on edit a
+    // them to "not provided". On create they are ignored, and on edit a
     // cleared field is removed. Sending undefined instead would leave the
     // old value in place, because JSON drops undefined keys.
     await onSubmit({
@@ -81,14 +97,14 @@ export default function CompetitorForm({
   return (
     <Box component="form" onSubmit={handleSubmit(submit)} sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <Box component="section">
-        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
           Company
         </Typography>
         <Grid container spacing={2} sx={{ mt: 1.5 }}>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="companyName">Company name *</FieldLabel>
             <TextField
               id="companyName"
-              label="Company name *"
               placeholder="e.g. Asana"
               fullWidth
               {...register("companyName")}
@@ -97,9 +113,9 @@ export default function CompetitorForm({
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="websiteUrl">Website URL *</FieldLabel>
             <TextField
               id="websiteUrl"
-              label="Website URL *"
               type="url"
               placeholder="https://asana.com"
               fullWidth
@@ -112,17 +128,17 @@ export default function CompetitorForm({
       </Box>
 
       <Box component="section">
-        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
           Pages to watch
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Only the company name and website are required. Add the pages below to have them scanned — you can add them later.
+          Only name and website are required. Add pages to have them scanned. You can add them later.
         </Typography>
         <Grid container spacing={2} sx={{ mt: 1.5 }}>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="pricingPageUrl">Pricing page URL</FieldLabel>
             <TextField
               id="pricingPageUrl"
-              label="Pricing page URL"
               type="url"
               placeholder="https://asana.com/pricing"
               fullWidth
@@ -132,9 +148,9 @@ export default function CompetitorForm({
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="changelogUrl">Changelog URL</FieldLabel>
             <TextField
               id="changelogUrl"
-              label="Changelog URL"
               type="url"
               placeholder="https://asana.com/changelog"
               fullWidth
@@ -144,9 +160,9 @@ export default function CompetitorForm({
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="careersPageUrl">Careers page URL</FieldLabel>
             <TextField
               id="careersPageUrl"
-              label="Careers page URL"
               type="url"
               placeholder="https://asana.com/jobs"
               fullWidth
@@ -156,11 +172,11 @@ export default function CompetitorForm({
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="reviewSourceUrl">Review source URL</FieldLabel>
             <TextField
               id="reviewSourceUrl"
-              label="Review source URL"
               type="url"
-              placeholder="https://www.g2.com/products/asana/reviews"
+              placeholder="Optional"
               fullWidth
               {...register("reviewSourceUrl")}
               error={!!errors.reviewSourceUrl}
@@ -171,23 +187,18 @@ export default function CompetitorForm({
       </Box>
 
       <Box component="section">
-        <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
           Monitoring
         </Typography>
-        <Grid container spacing={2} sx={{ mt: 1.5 }}>
+        <Grid container spacing={2} sx={{ mt: 1.5, alignItems: "flex-end" }}>
           <Grid size={{ xs: 12, sm: 6 }}>
+            <FieldLabel htmlFor="monitoringFrequency">How often to check</FieldLabel>
             <FormControl fullWidth>
-              <InputLabel id="monitoringFrequency-label">How often to check</InputLabel>
               <Controller
                 name="monitoringFrequency"
                 control={control}
                 render={({ field }) => (
-                  <Select
-                    id="monitoringFrequency"
-                    labelId="monitoringFrequency-label"
-                    label="How often to check"
-                    {...field}
-                  >
+                  <Select id="monitoringFrequency" {...field}>
                     <MenuItem value="hourly">Hourly</MenuItem>
                     <MenuItem value="daily">Daily</MenuItem>
                     <MenuItem value="weekly">Weekly</MenuItem>
@@ -196,13 +207,13 @@ export default function CompetitorForm({
               />
             </FormControl>
           </Grid>
-          <Grid size={{ xs: 12, sm: 6 }} sx={{ display: "flex", alignItems: "flex-end" }}>
+          <Grid size={{ xs: 12, sm: 6 }} sx={{ display: "flex", alignItems: "center", minHeight: 56 }}>
             <Controller
               name="isMonitoringEnabled"
               control={control}
               render={({ field }) => (
                 <FormControlLabel
-                  control={<Switch {...field} checked={field.value} color="primary" />}
+                  control={<Checkbox {...field} checked={field.value} />}
                   label="Monitoring enabled"
                 />
               )}
@@ -212,16 +223,22 @@ export default function CompetitorForm({
       </Box>
 
       {serverError && <Alert severity="error">{serverError}</Alert>}
-      <Button
-        type="submit"
-        disabled={isSubmitting}
-        variant="contained"
-        size="large"
-        startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : undefined}
-        sx={{ width: { xs: "100%", sm: "auto" }, alignSelf: "flex-start" }}
-      >
-        {isSubmitting ? "Saving…" : submitLabel}
-      </Button>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          variant="contained"
+          size="large"
+          startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : undefined}
+        >
+          {isSubmitting ? "Saving…" : submitLabel}
+        </Button>
+        {cancelHref ? (
+          <Button component={Link} href={cancelHref} variant="outlined" size="large">
+            Cancel
+          </Button>
+        ) : null}
+      </Box>
     </Box>
   );
 }

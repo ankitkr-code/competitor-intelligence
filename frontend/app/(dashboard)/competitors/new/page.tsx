@@ -33,11 +33,11 @@ export default function NewCompetitorPage() {
           </BackLink>
         }
         title="Add a competitor"
-        description="It is saved under your organization only — no other organization can see it."
+        description="It is saved under your organization only. No other organization can see it."
       />
       <Card sx={{ mt: 3, maxWidth: 768 }} disablePadding>
         <Box sx={{ p: { xs: 2.5, sm: 4 } }}>
-          <CompetitorForm submitLabel="Add competitor" serverError={serverError} onSubmit={onSubmit} />
+          <CompetitorForm submitLabel="Add competitor" serverError={serverError} cancelHref="/competitors" onSubmit={onSubmit} />
         </Box>
       </Card>
     </Box>

@@ -1,6 +1,6 @@
 // Client-side MUI setup. The theme object contains functions (the
 // breakpoints helpers), so it cannot be passed from the server layout
-// to a Client Component — Next.js would try to serialise it and fail
+// to a Client Component. Next.js would try to serialise it and fail
 // the build. Creating it here, inside a "use client" boundary, is the
 // standard MUI + App Router pattern.
 "use client";

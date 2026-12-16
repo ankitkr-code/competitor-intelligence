@@ -74,7 +74,7 @@ export default function EditCompetitorPage() {
           </BackLink>
         }
         title={`Edit ${competitor.companyName}`}
-        description="Changes are saved under your organization only."
+        description="Changes are saved under your organization only. The Add form is identical, with empty fields."
       />
       <Card sx={{ mt: 3, maxWidth: 768 }} disablePadding>
         <Box sx={{ p: { xs: 2.5, sm: 4 } }}>
@@ -91,6 +91,7 @@ export default function EditCompetitorPage() {
             }}
             submitLabel="Save changes"
             serverError={serverError}
+            cancelHref={`/competitors/${competitor.id}`}
             onSubmit={onSubmit}
           />
         </Box>

@@ -48,7 +48,7 @@ export default function LoginPage() {
       <Box sx={{ p: 4 }}>
         <Typography variant="h5" component="h1">Welcome back</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Sign in to your Competitor Intelligence workspace.
+          Sign in to your Pugmark workspace.
         </Typography>
         <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ mt: 3, display: "flex", flexDirection: "column", gap: 2.5 }}>
           <TextField

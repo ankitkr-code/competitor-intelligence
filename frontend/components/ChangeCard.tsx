@@ -2,8 +2,10 @@ import Link from "next/link";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
+import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import MuiLink from "@mui/material/Link";
 import { Badge } from "@/components/ui";
@@ -12,7 +14,7 @@ import { fadeUp } from "@/components/motion";
 import type { ChangeEvent } from "@/types";
 
 // Shared change card (Phase 5): one detected change, used by the
-// intelligence feed and by the competitor detail page. Glass card with a
+// intelligence feed and by the competitor detail page. Flat card with a
 // significance accent bar on the left.
 
 export function categoryLabel(category: ChangeEvent["category"]): string {
@@ -49,24 +51,32 @@ function formatValue(value: unknown): string {
 export default function ChangeCard({
   change,
   showCompetitor,
+  notionConnected,
+  salesforceConnected,
+  pushing,
+  onPush,
 }: {
   change: ChangeEvent;
   showCompetitor?: boolean;
+  notionConnected?: boolean;
+  salesforceConnected?: boolean;
+  pushing?: boolean;
+  onPush?: (provider: "notion" | "salesforce") => void;
 }) {
   const prev = formatValue(change.previousValue);
   const next = formatValue(change.newValue);
   const showValues = prev !== "" || next !== "";
   const accent =
     change.significance === "high"
-      ? "#ef4444"
+      ? "#dc2626"
       : change.significance === "medium"
-        ? "#f59e0b"
-        : "rgba(100, 116, 139, 0.5)";
+        ? "#d97706"
+        : "#cbd5e1";
   return (
     <Card
       component={motion.li}
       variants={fadeUp}
-      whileHover={{ y: -3 }}
+      whileHover={{ y: -2 }}
       sx={{ borderLeft: `4px solid ${accent}`, listStyle: "none" }}
     >
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, p: 2.5 }}>
@@ -91,9 +101,9 @@ export default function ChangeCard({
           </Typography>
           {showValues && (
             <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
-              <Chip label={prev !== "" ? prev : "—"} size="small" sx={{ background: "rgba(100,116,139,0.12)" }} />
+              <Chip label={prev !== "" ? prev : "Not set"} size="small" sx={{ backgroundColor: "#f3f4f6", color: "#475569" }} />
               <ArrowForwardIcon sx={{ fontSize: 16, color: "text.secondary" }} />
-              <Chip label={next !== "" ? next : "—"} size="small" color="primary" sx={{ background: "rgba(94,106,210,0.14)", color: "#4f46e5" }} />
+              <Chip label={next !== "" ? next : "Not set"} size="small" sx={{ backgroundColor: "#eef2ff", color: "#4338ca" }} />
             </Box>
           )}
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
@@ -107,6 +117,32 @@ export default function ChangeCard({
               </>
             ) : null}
           </Typography>
+          {onPush && (notionConnected || salesforceConnected) ? (
+            <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {notionConnected ? (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => onPush("notion")}
+                  disabled={pushing}
+                  startIcon={pushing ? <CircularProgress size={14} color="inherit" /> : undefined}
+                >
+                  {pushing ? "Pushing…" : "Send to Notion"}
+                </Button>
+              ) : null}
+              {salesforceConnected ? (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => onPush("salesforce")}
+                  disabled={pushing}
+                  startIcon={pushing ? <CircularProgress size={14} color="inherit" /> : undefined}
+                >
+                  {pushing ? "Pushing…" : "Send to Salesforce"}
+                </Button>
+              ) : null}
+            </Box>
+          ) : null}
         </Box>
         <MuiLink
           href={change.sourceUrl}
