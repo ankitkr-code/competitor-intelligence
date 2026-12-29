@@ -9,6 +9,7 @@ import type {
   BattlecardRecentChange,
   BattlecardSource,
 } from "../models/Battlecard";
+import { stripEmDashes } from "../utils/text";
 
 // Phase 7: the battlecard composer (PRD section 12). Pure function — no
 // database, no network — so it is unit-testable: give it a competitor, its
@@ -108,7 +109,7 @@ export function composeBattlecard(input: ComposerInput): BattlecardContent {
     .sort((a, b) => b.getTime() - a.getTime())[0];
 
   const overview =
-    `${competitor.companyName} (${competitor.websiteUrl}) — tracked since ${trackedSince}. ` +
+    `${competitor.companyName} (${competitor.websiteUrl}), tracked since ${trackedSince}. ` +
     `Monitoring ${watched.join(", ")}.` +
     (latestScan ? ` Last successful scan: ${new Date(latestScan).toLocaleString()}.` : " No successful scan yet.");
 
@@ -123,10 +124,10 @@ export function composeBattlecard(input: ComposerInput): BattlecardContent {
   } else if (pricing.length > 0) {
     positioning = `${pricing.length} plan${pricing.length === 1 ? "" : "s"} listed (no numeric prices found).`;
   } else {
-    positioning = "No pricing data captured yet — scan the competitor first.";
+    positioning = "No pricing data captured yet. Scan the competitor first.";
   }
   if (latestAnalysis) {
-    positioning += ` ${latestAnalysis.summary}`;
+    positioning += ` ${stripEmDashes(latestAnalysis.summary)}`;
   }
 
   const sources: BattlecardSource[] = [{ label: "Website", url: competitor.websiteUrl }];
@@ -146,8 +147,8 @@ export function composeBattlecard(input: ComposerInput): BattlecardContent {
     pricingSourceUrl: latestSnapshots.pricing?.sourceUrl,
     pricingSnapshotDate: latestSnapshots.pricing?.scrapedAt,
     features,
-    strengths: latestAnalysis ? [...latestAnalysis.strengths] : [],
-    weaknesses: latestAnalysis ? [...latestAnalysis.weaknesses] : [],
+    strengths: latestAnalysis ? latestAnalysis.strengths.map(stripEmDashes) : [],
+    weaknesses: latestAnalysis ? latestAnalysis.weaknesses.map(stripEmDashes) : [],
     recentChanges: recentChanges.slice(0, 10).map((c) => ({
       category: c.category,
       title: c.title,
@@ -156,8 +157,8 @@ export function composeBattlecard(input: ComposerInput): BattlecardContent {
       sourceUrl: c.sourceUrl,
     })),
     complaints,
-    talkingPoints: latestAnalysis ? [...latestAnalysis.talkingPoints] : [],
-    objectionHandling: latestAnalysis ? [...latestAnalysis.suggestedResponses] : [],
+    talkingPoints: latestAnalysis ? latestAnalysis.talkingPoints.map(stripEmDashes) : [],
+    objectionHandling: latestAnalysis ? latestAnalysis.suggestedResponses.map(stripEmDashes) : [],
     sources,
     aiSections,
     generatedFromAnalysisId: latestAnalysis ? latestAnalysis._id : null,

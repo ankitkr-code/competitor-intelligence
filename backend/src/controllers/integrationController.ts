@@ -60,7 +60,7 @@ const PROVIDERS: IntegrationProvider[] = ["notion", "salesforce"];
 function dbConnected(res: Response): boolean {
   if (!mongoose.connection || mongoose.connection.readyState !== 1) {
     res.status(503).json({
-      error: "Database not connected — set MONGODB_URI in backend/.env and restart the backend",
+      error: "Database not connected. Set MONGODB_URI in backend/.env and restart the backend",
     });
     return false;
   }
@@ -155,7 +155,7 @@ export async function authorizeIntegration(req: AuthRequest, res: Response): Pro
     if (!hasEncryptionKey()) {
       res.status(503).json({
         error:
-          "INTEGRATION_ENCRYPTION_KEY is not set — generate a 64-character hex key and add it to backend/.env before connecting (see backend/.env.example)",
+          "INTEGRATION_ENCRYPTION_KEY is not set. Generate a 64-character hex key and add it to backend/.env before connecting (see backend/.env.example)",
       });
       return;
     }
@@ -164,8 +164,8 @@ export async function authorizeIntegration(req: AuthRequest, res: Response): Pro
       res.status(503).json({
         error:
           provider === "notion"
-            ? "Notion is not configured — add NOTION_CLIENT_ID and NOTION_CLIENT_SECRET to backend/.env and restart the backend"
-            : "Salesforce is not configured — add SALESFORCE_CLIENT_ID and SALESFORCE_CLIENT_SECRET to backend/.env and restart the backend",
+            ? "Notion is not configured. Add NOTION_CLIENT_ID and NOTION_CLIENT_SECRET to backend/.env and restart the backend"
+            : "Salesforce is not configured. Add SALESFORCE_CLIENT_ID and SALESFORCE_CLIENT_SECRET to backend/.env and restart the backend",
       });
       return;
     }
@@ -307,7 +307,7 @@ async function loadCompetitorAndBattlecard(req: AuthRequest, res: Response) {
   }
   const battlecard = (await Battlecard.findOne({ competitorId, ...orgFilter(req) }).lean()) as unknown as IBattlecard | null;
   if (!battlecard) {
-    res.status(404).json({ error: "No battlecard yet — generate one first" });
+    res.status(404).json({ error: "No battlecard yet. Generate one first" });
     return null;
   }
   return { competitor, battlecard };
@@ -350,8 +350,8 @@ function requireConnected(
     res.status(400).json({
       error:
         provider === "notion"
-          ? "Notion is not connected — connect it on the Integrations page first"
-          : "Salesforce is not connected — connect it on the Integrations page first",
+          ? "Notion is not connected. Connect it on the Integrations page first"
+          : "Salesforce is not connected. Connect it on the Integrations page first",
     });
     return false;
   }
@@ -389,7 +389,7 @@ export async function pushBattlecardToNotion(req: AuthRequest, res: Response): P
     if (!parentPageId) {
       res.status(400).json({
         error:
-          "No parent page set — open the page in Notion, share it with this integration (… → Add connections), then paste its page id here (the last part of the page URL)",
+          "No parent page set. Open the page in Notion, share it with this integration (… → Add connections), then paste its page id here (the last part of the page URL)",
       });
       return;
     }
@@ -434,7 +434,7 @@ export async function pushChangeToNotion(req: AuthRequest, res: Response): Promi
     if (!parentPageId) {
       res.status(400).json({
         error:
-          "No parent page set — open the page in Notion, share it with this integration (… → Add connections), then paste its page id here (the last part of the page URL)",
+          "No parent page set. Open the page in Notion, share it with this integration (… → Add connections), then paste its page id here (the last part of the page URL)",
       });
       return;
     }
@@ -480,7 +480,7 @@ async function salesforceAccess(row: IIntegration): Promise<{ accessToken: strin
   }
   if (!row.instanceUrl) {
     throw new SalesforceError(
-      "Salesforce connection is missing its instance URL — disconnect and reconnect Salesforce",
+      "Salesforce connection is missing its instance URL. Disconnect and reconnect Salesforce",
       500
     );
   }

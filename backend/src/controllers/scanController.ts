@@ -4,13 +4,14 @@ import { Competitor } from "../models/Competitor";
 import { Snapshot, type SnapshotSourceType } from "../models/Snapshot";
 import { ScanJob } from "../models/ScanJob";
 import { runScanForCompetitor } from "../scrapers";
+import { scanOutcome } from "../scrapers/scanOutcome";
 import { enqueueScan } from "../queues/scanQueue";
 import type { AuthRequest } from "../middleware/auth";
 
 function dbConnected(res: Response): boolean {
   if (!mongoose.connection || mongoose.connection.readyState !== 1) {
     res.status(503).json({
-      error: "Database not connected — set MONGODB_URI in backend/.env and restart the backend",
+      error: "Database not connected. Set MONGODB_URI in backend/.env and restart the backend",
     });
     return false;
   }
@@ -96,12 +97,26 @@ export async function triggerScan(req: AuthRequest, res: Response): Promise<void
         jobId: enqueued.jobId,
         scanJobId: enqueued.scanJobId ?? null,
         status: enqueued.status,
-        message: enqueued.reason ?? "Scan queued — the worker will pick it up shortly",
+        message: enqueued.reason ?? "Scan queued. The worker will pick it up shortly",
       });
       return;
     }
     console.warn("Enqueue failed, falling back to synchronous scan:", enqueued.reason);
     const summary = await runScanForCompetitor(competitor);
+    // Record the outcome on the competitor too, exactly as the
+    // background worker does (workers/scanWorker.ts). Without this
+    // the detail header kept saying "Never scanned yet" after a
+    // synchronous fallback scan even though a completed ScanJob
+    // existed.
+    await Competitor.updateOne(
+      { _id: competitor._id },
+      {
+        $set: {
+          lastScannedAt: new Date(summary.scannedAt),
+          lastScanStatus: scanOutcome(summary),
+        },
+      }
+    );
     // Keep the audit trail even for the fallback path.
     await ScanJob.create({
       organizationId: competitor.organizationId,

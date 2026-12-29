@@ -92,7 +92,7 @@ async function postToken(
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok || typeof data.access_token !== "string" || typeof data.instance_url !== "string") {
     throw new SalesforceError(
-      `Salesforce refused the sign-in (HTTP ${res.status}) — check the Connected App's client id/secret and that the callback URL is allow-listed there`,
+      `Salesforce refused the sign-in (HTTP ${res.status}). Check the Connected App's client id/secret and that the callback URL is allow-listed there`,
       502
     );
   }
@@ -117,7 +117,7 @@ export async function exchangeSalesforceCode(
 ): Promise<SalesforceTokenResult> {
   if (!salesforceConfigured()) {
     throw new SalesforceError(
-      "Salesforce is not configured — add SALESFORCE_CLIENT_ID and SALESFORCE_CLIENT_SECRET to backend/.env (create a Connected App in Setup → App Manager) and restart the backend",
+      "Salesforce is not configured. Add SALESFORCE_CLIENT_ID and SALESFORCE_CLIENT_SECRET to backend/.env (create a Connected App in Setup → App Manager) and restart the backend",
       503
     );
   }
@@ -184,7 +184,7 @@ export async function createSalesforceTask(
         ? (data as { message: string }).message
         : `HTTP ${res.status}`;
     throw new SalesforceError(
-      `Salesforce could not create the task (${detail}) — the connection may have expired; disconnect and reconnect Salesforce`,
+      `Salesforce could not create the task (${detail}). The connection may have expired, so disconnect and reconnect Salesforce`,
       502
     );
   }
@@ -202,9 +202,9 @@ async function fetchWithTimeout(
     return await fetchFn(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new SalesforceError("Salesforce took too long to respond — try again", 502);
+      throw new SalesforceError("Salesforce took too long to respond. Try again", 502);
     }
-    throw new SalesforceError("Could not reach Salesforce — check your network and try again", 502);
+    throw new SalesforceError("Could not reach Salesforce. Check your network and try again", 502);
   } finally {
     clearTimeout(timeout);
   }

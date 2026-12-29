@@ -11,15 +11,15 @@ import { resyncSchedules, closeScanQueue } from "./queues/scanQueue";
 
 async function start() {
   const db = await connectDb();
-  console.log(`Database: ${db.connected ? "connected" : "disconnected"} — ${db.note}`);
+  console.log(`Database: ${db.connected ? "connected" : "disconnected"} (${db.note})`);
   if (!db.connected) {
-    console.error("Worker needs MongoDB — set MONGODB_URI in backend/.env");
+    console.error("Worker needs MongoDB. Set MONGODB_URI in backend/.env");
     process.exit(1);
   }
   const redis = await checkRedis();
-  console.log(`Redis: ${redis.connected ? "connected" : "disconnected"} — ${redis.note}`);
+  console.log(`Redis: ${redis.connected ? "connected" : "disconnected"} (${redis.note})`);
   if (!redis.connected) {
-    console.error("Worker needs Redis — set REDIS_URL in backend/.env and start redis-server");
+    console.error("Worker needs Redis. Set REDIS_URL in backend/.env and start redis-server");
     process.exit(1);
   }
   startScanWorker();
@@ -27,14 +27,14 @@ async function start() {
   console.log(
     `[scan-worker] schedules resynced: ${resync.scheduled} scheduled, ${resync.skipped} paused/skipped, ${resync.errors} errors`
   );
-  console.log("Scan worker running — press Ctrl+C to stop");
+  console.log("Scan worker running. Press Ctrl+C to stop");
 }
 
 let stopping = false;
 async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
-  console.log(`\nReceived ${signal} — shutting down scan worker…`);
+  console.log(`\nReceived ${signal}, shutting down scan worker…`);
   await closeScanWorker();
   await closeScanQueue();
   process.exit(0);

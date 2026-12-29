@@ -8,13 +8,13 @@ import { resyncSchedules } from "./queues/scanQueue";
 
 async function start() {
   const db = await connectDb();
-  console.log(`Database: ${db.connected ? "connected" : "disconnected"} — ${db.note}`);
+  console.log(`Database: ${db.connected ? "connected" : "disconnected"} (${db.note})`);
 
   const redis = await checkRedis();
-  console.log(`Redis: ${redis.connected ? "connected" : "disconnected"} — ${redis.note}`);
+  console.log(`Redis: ${redis.connected ? "connected" : "disconnected"} (${redis.note})`);
   if (!redis.connected) {
     console.log(
-      "Redis is down — manual scans will run synchronously and scheduled scans are paused. " +
+      "Redis is down, so manual scans will run synchronously and scheduled scans are paused. " +
         "Start redis-server and restart the backend to enable background jobs."
     );
   } else if (env.scanWorkerInProcess) {
@@ -27,7 +27,7 @@ async function start() {
       `[scan-queue] schedules resynced: ${resync.scheduled} scheduled, ${resync.skipped} paused/skipped, ${resync.errors} errors`
     );
   } else {
-    console.log("In-process scan worker disabled — run `npm run worker` in a separate terminal.");
+    console.log("In-process scan worker disabled. Run `npm run worker` in a separate terminal.");
   }
 
   app.listen(env.port, () => {

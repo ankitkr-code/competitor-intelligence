@@ -1,5 +1,5 @@
 // Phase 10: a thin Notion client — plain fetch, no extra SDK dependency
-// (same approach as the Phase 6 OpenAI client). The base URL is
+// (same approach as the Phase 6 AI client). The base URL is
 // overridable via NOTION_API_BASE_URL so tests can point it at a local
 // mock server instead of api.notion.com; in production it is always the
 // real Notion API. Every call takes an injectable fetch so tests can
@@ -66,7 +66,7 @@ export async function exchangeNotionCode(
   const clientSecret = process.env.NOTION_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
     throw new NotionError(
-      "Notion is not configured — add NOTION_CLIENT_ID and NOTION_CLIENT_SECRET to backend/.env (create a public integration at https://www.notion.so/my-integrations) and restart the backend",
+      "Notion is not configured. Add NOTION_CLIENT_ID and NOTION_CLIENT_SECRET to backend/.env (create a public integration at https://www.notion.so/my-integrations) and restart the backend",
       503
     );
   }
@@ -90,7 +90,7 @@ export async function exchangeNotionCode(
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok || typeof data.access_token !== "string") {
     throw new NotionError(
-      `Notion refused the sign-in (HTTP ${res.status}) — try connecting again, and check the integration's redirect URI matches NOTION_REDIRECT_URI`,
+      `Notion refused the sign-in (HTTP ${res.status}). Try connecting again, and check the integration's redirect URI matches NOTION_REDIRECT_URI`,
       502
     );
   }
@@ -134,7 +134,7 @@ export async function createNotionPage(
     const detail =
       typeof data.message === "string" ? data.message : `HTTP ${res.status}`;
     throw new NotionError(
-      `Notion could not create the page (${detail}) — make sure the parent page is shared with the integration in Notion (… → Add connections) and the page id is right`,
+      `Notion could not create the page (${detail}). Make sure the parent page is shared with the integration in Notion (… → Add connections) and the page id is right`,
       502
     );
   }
@@ -152,9 +152,9 @@ async function fetchWithTimeout(
     return await fetchFn(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new NotionError("Notion took too long to respond — try again", 502);
+      throw new NotionError("Notion took too long to respond. Try again", 502);
     }
-    throw new NotionError("Could not reach Notion — check your network and try again", 502);
+    throw new NotionError("Could not reach Notion. Check your network and try again", 502);
   } finally {
     clearTimeout(timeout);
   }

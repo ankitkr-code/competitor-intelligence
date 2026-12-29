@@ -2,6 +2,7 @@ import { z } from "zod";
 import { completeJson, type ChatCompletionResult, OpenAIError } from "./openaiClient";
 import type { AnalysisConfidence } from "../models/Analysis";
 import type { ChangeCategory } from "../models/Change";
+import { stripEmDashes } from "../utils/text";
 
 // Phase 6: the analyzer (PRD section 11). It turns a list of detected
 // changes into one structured analysis — summary, implications, strengths,
@@ -55,16 +56,17 @@ export function buildAnalysisPrompt(
     "1. Use ONLY the facts in the list below. Never invent prices, features, dates, quotes, or numbers that are not listed.",
     "2. Every implication, strength, weakness, response, and talking point must trace back to at least one listed change. If the list does not support a conclusion, say so instead of guessing.",
     "3. Distinguish facts from interpretation: the summary states what changed; the other sections are your interpretation of what it could mean.",
-    "4. If the changes are minor or unclear, say so and set confidence to low — do not inflate them.",
+    "4. If the changes are minor or unclear, say so and set confidence to low. Do not inflate them.",
     "5. Return JSON ONLY, with exactly these keys: summary (string), implications (string[]), strengths (string[]), weaknesses (string[]), suggestedResponses (string[]), talkingPoints (string[]), confidence (one of high, medium, low). No extra keys, no markdown, no commentary.",
+    "6. Never use em dashes in any output text. Use commas, colons, or full stops instead.",
   ].join("\n");
 
   const lines = changes.map((c, i) => {
     const prev = formatValue(c.previousValue);
     const next = formatValue(c.newValue);
-    const values = prev !== "" || next !== "" ? ` (${prev !== "" ? prev : "—"} → ${next !== "" ? next : "—"})` : "";
+    const values = prev !== "" || next !== "" ? ` (${prev !== "" ? prev : "none"} → ${next !== "" ? next : "none"})` : "";
     const when = c.detectedAt instanceof Date ? c.detectedAt.toISOString() : String(c.detectedAt);
-    return `${i + 1}. [${c.sourceType}] ${c.category} (${c.significance} significance) — ${c.title}${values} — detected ${when} — source: ${c.sourceUrl}`;
+    return `${i + 1}. [${c.sourceType}] ${c.category} (${c.significance} significance): ${c.title}${values}, detected ${when}. Source: ${c.sourceUrl}`;
   });
 
   const user = [
@@ -76,6 +78,23 @@ export function buildAnalysisPrompt(
   ].join("\n");
 
   return { system, user };
+}
+
+// Product copy rule: no em dashes, ever. The prompt forbids them
+// (rule 6 above), and cleanAnalysis strips any the model still
+// returns from every text field before the analysis is saved, so
+// stored analyses and the battlecards built from them stay clean.
+function cleanAnalysis(analysis: ParsedAnalysis): ParsedAnalysis {
+  const list = (items: string[]) => items.map(stripEmDashes);
+  return {
+    ...analysis,
+    summary: stripEmDashes(analysis.summary),
+    implications: list(analysis.implications),
+    strengths: list(analysis.strengths),
+    weaknesses: list(analysis.weaknesses),
+    suggestedResponses: list(analysis.suggestedResponses),
+    talkingPoints: list(analysis.talkingPoints),
+  };
 }
 
 function formatValue(value: unknown): string {
@@ -105,17 +124,17 @@ export async function analyzeChanges(
   try {
     parsed = JSON.parse(result.content);
   } catch {
-    throw new OpenAIError("OpenAI returned a response that is not valid JSON — try again", 502);
+    throw new OpenAIError("Groq returned a response that is not valid JSON. Try again", 502);
   }
   const validated = AnalysisJsonSchema.safeParse(parsed);
   if (!validated.success) {
     throw new OpenAIError(
-      "OpenAI returned a response in the wrong shape — try again",
+      "Groq returned a response in the wrong shape. Try again",
       502
     );
   }
   return {
-    analysis: validated.data as ParsedAnalysis,
+    analysis: cleanAnalysis(validated.data as ParsedAnalysis),
     usage: {
       model: result.model,
       promptTokens: result.promptTokens,

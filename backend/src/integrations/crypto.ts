@@ -31,7 +31,7 @@ export function getEncryptionKey(): Buffer {
   const hex = process.env.INTEGRATION_ENCRYPTION_KEY?.trim() || "";
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
     throw new IntegrationCryptoError(
-      "INTEGRATION_ENCRYPTION_KEY is not set — generate a 64-character hex key (node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\") and add it to backend/.env before connecting Notion or Salesforce"
+      "INTEGRATION_ENCRYPTION_KEY is not set. Generate a 64-character hex key (node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\") and add it to backend/.env before connecting Notion or Salesforce"
     );
   }
   return Buffer.from(hex, "hex");
@@ -55,7 +55,7 @@ export function decryptToken(packed: string): string {
   const key = getEncryptionKey();
   const [ivB64, tagB64, dataB64] = packed.split(".");
   if (!ivB64 || !tagB64 || !dataB64) {
-    throw new IntegrationCryptoError("Stored token is corrupt — disconnect and reconnect the integration", 500);
+    throw new IntegrationCryptoError("Stored token is corrupt. Disconnect and reconnect the integration", 500);
   }
   try {
     const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(ivB64, "base64"));
@@ -66,7 +66,7 @@ export function decryptToken(packed: string): string {
     ]).toString("utf8");
   } catch {
     throw new IntegrationCryptoError(
-      "Stored token could not be decrypted — the encryption key may have changed. Disconnect and reconnect the integration",
+      "Stored token could not be decrypted, so the encryption key may have changed. Disconnect and reconnect the integration",
       500
     );
   }

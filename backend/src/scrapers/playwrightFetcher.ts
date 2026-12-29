@@ -20,7 +20,7 @@ export async function fetchWithPlaywright(url: string): Promise<string> {
     ({ chromium } = await import("playwright"));
   } catch {
     throw new Error(
-      "Playwright is not installed — run `npm install playwright` and `npx playwright install chromium` to enable JavaScript-rendered scraping"
+      "Playwright is not installed. Run `npm install playwright` and `npx playwright install chromium` to enable JavaScript-rendered scraping"
     );
   }
   const browser = await chromium.launch({ headless: true });

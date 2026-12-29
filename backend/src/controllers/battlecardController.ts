@@ -13,7 +13,7 @@ import type { AuthRequest } from "../middleware/auth";
 function dbConnected(res: Response): boolean {
   if (!mongoose.connection || mongoose.connection.readyState !== 1) {
     res.status(503).json({
-      error: "Database not connected — set MONGODB_URI in backend/.env and restart the backend",
+      error: "Database not connected. Set MONGODB_URI in backend/.env and restart the backend",
     });
     return false;
   }
@@ -127,12 +127,12 @@ export async function generateBattlecard(req: AuthRequest, res: Response): Promi
     if (!competitor) return;
     const existing = await loadBattlecard(req, competitor._id);
     if (existing) {
-      res.status(409).json({ error: "A battlecard already exists for this competitor — use Regenerate or Edit" });
+      res.status(409).json({ error: "A battlecard already exists for this competitor. Use Regenerate or Edit" });
       return;
     }
     const { latestSnapshots, recentChanges, latestAnalysis } = await gatherInputs(req, competitor._id);
     if (!latestSnapshots.pricing && !latestSnapshots.changelog && !latestSnapshots.reviews) {
-      res.status(400).json({ error: "Scan the competitor first — a battlecard needs real snapshot data" });
+      res.status(400).json({ error: "Scan the competitor first. A battlecard needs real snapshot data" });
       return;
     }
     const content = composeBattlecard({
@@ -152,7 +152,7 @@ export async function generateBattlecard(req: AuthRequest, res: Response): Promi
       battlecard: publicBattlecard({ ...battlecard.toObject(), competitorName: competitor.companyName }),
       message: latestAnalysis
         ? undefined
-        : "No AI analysis exists yet — the strengths, weaknesses, talking points, and objection handling sections are empty. Run Analyse latest changes on the competitor page, then Regenerate.",
+        : "No AI analysis exists yet, so the strengths, weaknesses, talking points, and objection handling sections are empty. Run Analyse latest changes on the competitor page, then Regenerate.",
     });
   } catch (err) {
     console.error("Generate battlecard failed:", err);
@@ -170,7 +170,7 @@ export async function regenerateBattlecard(req: AuthRequest, res: Response): Pro
     if (!competitor) return;
     const battlecard = await loadBattlecard(req, competitor._id);
     if (!battlecard) {
-      res.status(404).json({ error: "No battlecard yet — generate one first" });
+      res.status(404).json({ error: "No battlecard yet. Generate one first" });
       return;
     }
     const { latestSnapshots, recentChanges, latestAnalysis } = await gatherInputs(req, competitor._id);
@@ -190,7 +190,7 @@ export async function regenerateBattlecard(req: AuthRequest, res: Response): Pro
       battlecard: publicBattlecard({ ...battlecard.toObject(), competitorName: competitor.companyName }),
       message: latestAnalysis
         ? undefined
-        : "No AI analysis exists yet — the AI sections are empty. Run Analyse latest changes on the competitor page, then Regenerate again.",
+        : "No AI analysis exists yet, so the AI sections are empty. Run Analyse latest changes on the competitor page, then Regenerate again.",
     });
   } catch (err) {
     console.error("Regenerate battlecard failed:", err);
@@ -221,12 +221,12 @@ export async function updateBattlecard(req: AuthRequest, res: Response): Promise
     if (!competitor) return;
     const battlecard = await loadBattlecard(req, competitor._id);
     if (!battlecard) {
-      res.status(404).json({ error: "No battlecard yet — generate one first" });
+      res.status(404).json({ error: "No battlecard yet. Generate one first" });
       return;
     }
     const parsed = EditSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: "Invalid battlecard edit — only overview, positioning, strengths, weaknesses, talking points, and objection handling can be edited" });
+      res.status(400).json({ error: "Invalid battlecard edit. Only overview, positioning, strengths, weaknesses, talking points, and objection handling can be edited" });
       return;
     }
     if (Object.keys(parsed.data).length === 0) {
@@ -251,7 +251,7 @@ export async function getBattlecard(req: AuthRequest, res: Response): Promise<vo
     if (!competitor) return;
     const battlecard = await Battlecard.findOne({ competitorId: competitor._id, ...orgFilter(req) }).lean();
     if (!battlecard) {
-      res.status(404).json({ error: "No battlecard yet — generate one first" });
+      res.status(404).json({ error: "No battlecard yet. Generate one first" });
       return;
     }
     res.json({ battlecard: publicBattlecard({ ...battlecard, competitorName: competitor.companyName }) });
@@ -270,7 +270,7 @@ export async function listBattlecardVersions(req: AuthRequest, res: Response): P
     if (!competitor) return;
     const battlecard = await loadBattlecard(req, competitor._id);
     if (!battlecard) {
-      res.status(404).json({ error: "No battlecard yet — generate one first" });
+      res.status(404).json({ error: "No battlecard yet. Generate one first" });
       return;
     }
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
@@ -299,7 +299,7 @@ export async function getBattlecardVersion(req: AuthRequest, res: Response): Pro
     if (!competitor) return;
     const battlecard = await loadBattlecard(req, competitor._id);
     if (!battlecard) {
-      res.status(404).json({ error: "No battlecard yet — generate one first" });
+      res.status(404).json({ error: "No battlecard yet. Generate one first" });
       return;
     }
     const version = Number(req.params.version);

@@ -25,17 +25,10 @@ import { env } from "../config/env";
 import { Competitor } from "../models/Competitor";
 import { ScanJob } from "../models/ScanJob";
 import { runScanForCompetitor } from "../scrapers";
+import { scanOutcome } from "../scrapers/scanOutcome";
 import { SCAN_QUEUE_NAME, type ScanJobData } from "../queues/scanQueue";
 
 let worker: Worker<ScanJobData> | null = null;
-
-function scanOutcome(summary: Awaited<ReturnType<typeof runScanForCompetitor>>): "success" | "partial" | "failed" {
-  if (summary.results.length === 0) return "failed";
-  const failed = summary.results.filter((r) => r.outcome === "failed" || r.outcome === "blocked").length;
-  if (failed === 0) return "success";
-  if (failed < summary.results.length) return "partial";
-  return "failed";
-}
 
 async function processScanJob(job: Job<ScanJobData>): Promise<{ scannedAt: string; results: unknown[] }> {
   const { competitorId, organizationId, trigger } = job.data;

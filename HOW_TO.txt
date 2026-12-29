@@ -1,0 +1,65 @@
+Competitor Intelligence: backend copy and scan fix
+====================================================
+
+What this fixes
+---------------
+1. Synchronous scan fallback (Redis down) now updates the competitor's
+   last scanned time and scan status, exactly like the background
+   worker does. Before this fix the competitor detail header could
+   say "Never scanned yet" even though a completed scan job existed.
+2. Every em dash has been removed from user-facing backend text:
+   API error and message strings, generated battlecard text, Notion
+   and Salesforce payload text and titles, integration and AI error
+   messages, and backend startup lines. The AI analysis prompt now
+   also forbids em dashes, and any the model still returns are
+   stripped from the analysis text before it is saved.
+
+How to apply
+------------
+1. Extract this zip over your competitor-intelligence project folder
+   (the folder that contains backend/ and frontend/).
+2. When Windows asks, choose "Replace the files in the destination"
+   for every file. Two files are new
+   (backend/src/scrapers/scanOutcome.ts and
+   backend/src/utils/text.ts); that is expected.
+3. Restart the backend only. The frontend does not need a restart.
+   If you run the scan worker as a separate process
+   (npm run worker), restart that too so it picks up the shared
+   scan outcome helper.
+4. No npm install is needed. No new packages, no database changes,
+   no .env changes.
+
+One manual step after restarting
+--------------------------------
+Regenerate each existing battlecard once (Battlecard page, then
+Regenerate). Battlecards generated before this fix still hold the
+old text with an em dash in your database; regenerating rewrites
+them with the fixed text. New battlecards are clean automatically.
+
+Files in this pack
+------------------
+  backend/src/ai/analyzer.ts
+  backend/src/ai/openaiClient.ts
+  backend/src/battlecards/composer.ts
+  backend/src/config/env.ts
+  backend/src/controllers/analysisController.ts
+  backend/src/controllers/authController.ts
+  backend/src/controllers/battlecardController.ts
+  backend/src/controllers/changeController.ts
+  backend/src/controllers/competitorController.ts
+  backend/src/controllers/dashboardController.ts
+  backend/src/controllers/integrationController.ts
+  backend/src/controllers/jobController.ts
+  backend/src/controllers/scanController.ts
+  backend/src/integrations/crypto.ts
+  backend/src/integrations/notionBlocks.ts
+  backend/src/integrations/notionClient.ts
+  backend/src/integrations/salesforceClient.ts
+  backend/src/integrations/salesforcePayload.ts
+  backend/src/scrapers/playwrightFetcher.ts
+  backend/src/scrapers/scanOutcome.ts
+  backend/src/server.ts
+  backend/src/utils/text.ts
+  backend/src/worker.ts
+  backend/src/workers/scanWorker.ts
+  HOW_TO.txt (this file)

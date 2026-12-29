@@ -17,7 +17,7 @@ import type { AuthRequest } from "../middleware/auth";
 function dbConnected(res: Response): boolean {
   if (!mongoose.connection || mongoose.connection.readyState !== 1) {
     res.status(503).json({
-      error: "Database not connected — set MONGODB_URI in backend/.env and restart the backend",
+      error: "Database not connected. Set MONGODB_URI in backend/.env and restart the backend",
     });
     return false;
   }

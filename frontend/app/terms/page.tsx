@@ -101,9 +101,9 @@ export default function TermsPage() {
           </Box>
         ))}
         <Box sx={{ mt: 6, pt: 3, borderTop: "1px solid #e5e7eb", display: "flex", flexWrap: "wrap", gap: 3 }}>
-          <LinkMui component={Link} href="/" sx={{ fontWeight: 600 }}>Home</LinkMui>
-          <LinkMui component={Link} href="/privacy" sx={{ fontWeight: 600 }}>Privacy Policy</LinkMui>
-          <LinkMui component={Link} href="/login" sx={{ fontWeight: 600 }}>Sign in</LinkMui>
+          <LinkMui  href="/" sx={{ fontWeight: 600 }}>Home</LinkMui>
+          <LinkMui  href="/privacy" sx={{ fontWeight: 600 }}>Privacy Policy</LinkMui>
+          <LinkMui  href="/login" sx={{ fontWeight: 600 }}>Sign in</LinkMui>
         </Box>
       </Box>
     </Box>
